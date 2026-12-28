@@ -3,6 +3,18 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { makeRemeQuestion, remeAnswer } from "@/lib/reme";
+import {
+  addRemePoints,
+  buyExtraTimeToken,
+  playerWalletKey,
+  readRemeWallet,
+  REME_CORRECT_REWARD,
+  REME_EXTRA_TIME_MS,
+  REME_EXTRA_TIME_PRICE,
+  saveRemeWallet,
+  useExtraTimeToken,
+  type RemeWallet,
+} from "@/lib/reme-wallet";
 
 type Mode = "bot" | "local";
 type PlayerKey = "p1" | "p2";
@@ -33,10 +45,25 @@ export default function RemePage() {
   const [turn, setTurn] = useState<PlayerKey>("p1");
   const [answers, setAnswers] = useState<AnswerMap>({ p1: null, p2: null });
   const [scores, setScores] = useState({ p1: 0, p2: 0 });
+  const [wallet, setWallet] = useState<RemeWallet>({ balances: {}, extraTimeTokens: {} });
+  const [walletReady, setWalletReady] = useState(false);
+  const [shopNotice, setShopNotice] = useState("");
+  const [timeBoostUsed, setTimeBoostUsed] = useState(false);
+  const [timerRevision, setTimerRevision] = useState(0);
   const [history, setHistory] = useState<RoundResult[]>([]);
   const [notice, setNotice] = useState("");
   const roundResolvedRef = useRef(false);
   const playerOneSubmittedRef = useRef(false);
+  const deadlineRef = useRef(0);
+
+  useEffect(() => {
+    setWallet(readRemeWallet());
+    setWalletReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (walletReady) saveRemeWallet(wallet);
+  }, [wallet, walletReady]);
 
   const finishBotRound = useCallback((answer: number | null, timedOut = false) => {
     if (phase !== "playing" || mode !== "bot" || roundResolvedRef.current) return;
@@ -44,6 +71,9 @@ export default function RemePage() {
 
     const expected = remeAnswer(question);
     const playerCorrect = answer === expected;
+    if (playerCorrect) {
+      setWallet((current) => addRemePoints(current, playerOneName, REME_CORRECT_REWARD));
+    }
     const winner: PlayerKey = playerCorrect ? "p1" : "p2";
     const nextScores = {
       ...scores,
@@ -79,13 +109,39 @@ export default function RemePage() {
 
   useEffect(() => {
     if (phase !== "playing" || mode !== "bot") return;
-    const timer = window.setTimeout(() => finishBotRound(null, true), 8000);
+    const remaining = Math.max(0, deadlineRef.current - Date.now());
+    const timer = window.setTimeout(() => finishBotRound(null, true), remaining);
     return () => window.clearTimeout(timer);
-  }, [phase, mode, round, question, finishBotRound]);
+  }, [phase, mode, round, question, finishBotRound, timerRevision]);
+
+  function buyTimeBoost() {
+    if (!walletReady) return;
+    if ((wallet.balances[playerWalletKey(playerOneName)] ?? 0) < REME_EXTRA_TIME_PRICE) {
+      setShopNotice("Poin belum cukup untuk membeli Time Boost.");
+      return;
+    }
+
+    setWallet((current) => buyExtraTimeToken(current, playerOneName) ?? current);
+    setShopNotice("Time Boost berhasil dibeli. Token tersimpan di wallet kamu.");
+  }
+
+  function useTimeBoost() {
+    if (phase !== "playing" || mode !== "bot" || timeBoostUsed) return;
+    const updatedWallet = useExtraTimeToken(wallet, playerOneName);
+    if (!updatedWallet) return;
+
+    setWallet(updatedWallet);
+    deadlineRef.current = Math.max(deadlineRef.current, Date.now()) + REME_EXTRA_TIME_MS;
+    setTimeBoostUsed(true);
+    setTimerRevision((current) => current + 1);
+    setNotice("Time Boost aktif: tambahan 5 detik.");
+  }
 
   function startGame() {
     roundResolvedRef.current = false;
     playerOneSubmittedRef.current = false;
+    deadlineRef.current = Date.now() + 8_000;
+    setTimeBoostUsed(false);
     setMode(modeChoice);
     setScores({ p1: 0, p2: 0 });
     setHistory([]);
@@ -141,6 +197,12 @@ export default function RemePage() {
     };
 
     setAnswers(completeAnswers);
+    if (p1Correct) {
+      setWallet((current) => addRemePoints(current, playerOneName, REME_CORRECT_REWARD));
+    }
+    if (p2Correct) {
+      setWallet((current) => addRemePoints(current, playerTwoName, REME_CORRECT_REWARD));
+    }
     setScores(nextScores);
     setHistory((current) => [...current, result]);
     setNotice(
@@ -162,6 +224,8 @@ export default function RemePage() {
   function nextRound() {
     roundResolvedRef.current = false;
     playerOneSubmittedRef.current = false;
+    deadlineRef.current = Date.now() + 8_000;
+    setTimeBoostUsed(false);
     setRound((current) => current + 1);
     setQuestion(makeRemeQuestion());
     setAnswers({ p1: null, p2: null });
@@ -182,6 +246,9 @@ export default function RemePage() {
 
   const nameOne = playerOneName.trim() || "Pemain 1";
   const nameTwo = mode === "bot" ? "Bot" : playerTwoName.trim() || "Pemain 2";
+  const pointsOne = wallet.balances[playerWalletKey(nameOne)] ?? 0;
+  const pointsTwo = wallet.balances[playerWalletKey(nameTwo)] ?? 0;
+  const timeTokens = wallet.extraTimeTokens[playerWalletKey(nameOne)] ?? 0;
   const currentName = turn === "p1" ? nameOne : nameTwo;
   const latest = history[history.length - 1];
   const champion = scores.p1 > scores.p2 ? nameOne : scores.p2 > scores.p1 ? nameTwo : null;
@@ -238,6 +305,25 @@ export default function RemePage() {
               )}
             </div>
 
+            <div className="reme-wallet-store">
+              <div className="reme-wallet-balance">
+                <span>YOUR WALLET</span>
+                <strong>{walletReady ? pointsOne.toLocaleString("id-ID") : "..."} <small>PTS</small></strong>
+                <p>{timeTokens} Time Boost token{timeTokens === 1 ? "" : "s"}</p>
+              </div>
+              <div className="reme-store-item">
+                <div>
+                  <b>TIME BOOST</b>
+                  <small>Tambahan 5 detik saat melawan Bot.</small>
+                  <span>Stok sekarang: {timeTokens}</span>
+                </div>
+                <button type="button" onClick={buyTimeBoost} disabled={!walletReady || pointsOne < REME_EXTRA_TIME_PRICE}>
+                  BUY · {REME_EXTRA_TIME_PRICE} PTS
+                </button>
+              </div>
+              <p className="reme-store-note">{shopNotice || "Jawaban benar menghasilkan 10 poin. Poin dan token tersimpan di browser ini."}</p>
+            </div>
+
             <div className="reme-rules">
               <div><b>01</b><span>Dapatkan angka dari 0 sampai 36.</span></div>
               <div><b>02</b><span>Jumlahkan digitnya, lalu ambil sisa pembagian 10.</span></div>
@@ -254,6 +340,7 @@ export default function RemePage() {
               <div className={"reme-player-score" + (mode === "local" && turn === "p1" && phase === "playing" ? " active" : "")}>
                 <span>PLAYER 1</span>
                 <strong>{nameOne}</strong>
+                <small className="reme-bank">{pointsOne.toLocaleString("id-ID")} PTS BANKED</small>
                 <b>{scores.p1}</b>
               </div>
               <div className="reme-round-mark">
@@ -264,6 +351,7 @@ export default function RemePage() {
               <div className={"reme-player-score" + ((mode === "bot" || turn === "p2") && phase === "playing" ? " active" : "")}>
                 <span>{mode === "bot" ? "OPPONENT" : "PLAYER 2"}</span>
                 <strong>{nameTwo}</strong>
+                {mode === "local" && <small className="reme-bank">{pointsTwo.toLocaleString("id-ID")} PTS BANKED</small>}
                 <b>{scores.p2}</b>
               </div>
             </div>
@@ -282,6 +370,16 @@ export default function RemePage() {
                     <button type="button" key={value} onClick={() => submitAnswer(value)}>{value}</button>
                   ))}
                 </div>
+                {mode === "bot" && (
+                  <button
+                    type="button"
+                    className="reme-boost-button"
+                    onClick={useTimeBoost}
+                    disabled={timeBoostUsed || timeTokens <= 0}
+                  >
+                    {timeBoostUsed ? "TIME BOOST USED" : `USE +5 SECONDS · ${timeTokens} TOKEN${timeTokens === 1 ? "" : "S"}`}
+                  </button>
+                )}
                 <div className="reme-status">{mode === "bot" ? "Pilih jawaban dalam 8 detik." : "Jawaban disembunyikan sampai kedua pemain selesai."}</div>
               </div>
             ) : (
