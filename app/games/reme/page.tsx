@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { makeRemeQuestion, remeAnswer } from "@/lib/reme";
 
 type Mode = "bot" | "local";
@@ -35,9 +35,12 @@ export default function RemePage() {
   const [scores, setScores] = useState({ p1: 0, p2: 0 });
   const [history, setHistory] = useState<RoundResult[]>([]);
   const [notice, setNotice] = useState("");
+  const roundResolvedRef = useRef(false);
+  const playerOneSubmittedRef = useRef(false);
 
   const finishBotRound = useCallback((answer: number | null, timedOut = false) => {
-    if (phase !== "playing" || mode !== "bot") return;
+    if (phase !== "playing" || mode !== "bot" || roundResolvedRef.current) return;
+    roundResolvedRef.current = true;
 
     const expected = remeAnswer(question);
     const playerCorrect = answer === expected;
@@ -81,6 +84,8 @@ export default function RemePage() {
   }, [phase, mode, round, question, finishBotRound]);
 
   function startGame() {
+    roundResolvedRef.current = false;
+    playerOneSubmittedRef.current = false;
     setMode(modeChoice);
     setScores({ p1: 0, p2: 0 });
     setHistory([]);
@@ -101,11 +106,16 @@ export default function RemePage() {
     }
 
     if (turn === "p1") {
+      if (playerOneSubmittedRef.current) return;
+      playerOneSubmittedRef.current = true;
       setAnswers({ p1: answer, p2: null });
       setTurn("p2");
       setNotice("Jawaban Player 1 sudah dikunci. Serahkan perangkat ke Player 2.");
       return;
     }
+
+    if (roundResolvedRef.current) return;
+    roundResolvedRef.current = true;
 
     const expected = remeAnswer(question);
     const completeAnswers = { ...answers, p2: answer };
@@ -150,6 +160,8 @@ export default function RemePage() {
   }
 
   function nextRound() {
+    roundResolvedRef.current = false;
+    playerOneSubmittedRef.current = false;
     setRound((current) => current + 1);
     setQuestion(makeRemeQuestion());
     setAnswers({ p1: null, p2: null });
@@ -159,6 +171,8 @@ export default function RemePage() {
   }
 
   function backToSetup() {
+    roundResolvedRef.current = false;
+    playerOneSubmittedRef.current = false;
     setPhase("setup");
     setHistory([]);
     setScores({ p1: 0, p2: 0 });
