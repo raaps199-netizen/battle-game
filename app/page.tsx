@@ -27,7 +27,7 @@ export default function GameHub() {
       </section>
       <section className="hub-library">
         <div className="hub-section-head">
-          <div><span className="hub-section-kicker">THE LIBRARY</span><h2>Games <span>02</span></h2></div>
+          <div><span className="hub-section-kicker">THE LIBRARY</span><h2>Games <span>03</span></h2></div>
           <span className="hub-section-note">CHOOSE YOUR NEXT MATCH</span>
         </div>
         <div className="hub-game-grid">
@@ -53,6 +53,19 @@ export default function GameHub() {
             </div>
             <div className="hub-card-info">
               <div><span className="hub-card-tag"><i /> AVAILABLE NOW</span><h3>The Missing Exhibit</h3><p>Explore the museum. Solve the mystery together.</p></div>
+              <span className="hub-card-arrow">↗</span>
+            </div>
+          </Link>
+          <Link href="/games/reme" className="hub-game-card">
+            <div className="hub-card-art reme-card-art">
+              <div className="reme-card-halo" />
+              <div className="reme-card-number">27</div>
+              <div className="reme-card-equation">2 + 7 = 9</div>
+              <span className="hub-card-index">03 / NUMBER DUEL</span>
+              <span className="hub-card-play">PLAY <b>↗</b></span>
+            </div>
+            <div className="hub-card-info">
+              <div><span className="hub-card-tag"><i /> AVAILABLE NOW</span><h3>Reme Challenge</h3><p>Calculate the digit sum. Beat the clock in three rounds.</p></div>
               <span className="hub-card-arrow">↗</span>
             </div>
           </Link>
