@@ -12,7 +12,7 @@ const STORAGE_KEY = "battle-game:reme-wallet:v1";
 const emptyWallet = (): RemeWallet => ({ balances: {}, extraTimeTokens: {} });
 
 export function playerWalletKey(name: string): string {
-  return name.trim().normalize("NFKC").toLocaleLowerCase().replace(/\\s+/g, " ") || "pemain";
+  return name.trim().normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ") || "pemain";
 }
 
 function cleanCounts(value: unknown): Record<string, number> {
