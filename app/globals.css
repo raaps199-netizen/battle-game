@@ -542,3 +542,22 @@
 .reme-card-equation{position:absolute;left:50%;top:70%;transform:translateX(-50%);font-size:11px;letter-spacing:3px;color:#c1b8ff}
 @media(max-width:700px){.reme-match{grid-template-columns:1fr}.reme-history{grid-row:auto}.reme-question-panel,.reme-result-panel{min-height:360px}.reme-scoreboard{grid-template-columns:1fr 74px 1fr}.reme-player-score{padding:11px 7px}.reme-player-score strong{font-size:9px}.reme-wrap{margin-top:23px}}
 @media(max-width:480px){.reme-topbar{padding:0 12px}.reme-wrap{width:calc(100% - 18px)}.reme-setup{padding:19px 14px}.reme-mode-grid,.reme-name-grid{grid-template-columns:1fr}.reme-mode-option{min-height:94px}.reme-heading h1{letter-spacing:2px}.reme-heading p{font-size:10px}.reme-question-panel,.reme-result-panel{padding:22px 13px}.reme-question-number{width:118px;height:118px;font-size:54px}.reme-keypad{gap:5px}.reme-keypad button{padding:12px 2px}.reme-footer{font-size:6px}}
+
+
+/* REME wallet and deterministic point shop */
+.reme-wallet-store{display:grid;grid-template-columns:minmax(130px,.75fr) minmax(0,1.25fr);gap:12px;margin:17px 0;padding:13px;border:1px solid rgba(169,157,255,.2);border-radius:10px;background:rgba(141,124,255,.055)}
+.reme-wallet-balance{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:4px 7px}
+.reme-wallet-balance>span{font-size:7px;font-weight:900;letter-spacing:1.5px;color:#8994b0}
+.reme-wallet-balance>strong{font-size:25px;line-height:1.1;color:#f4f1ff}
+.reme-wallet-balance>strong small{font-size:9px;letter-spacing:1px;color:#a99dff}
+.reme-wallet-balance>p{margin:0;color:#7985a1;font-size:8px}
+.reme-store-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:8px}
+.reme-store-item>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.reme-store-item b{font-size:8px;letter-spacing:1.1px;color:#e7e3ff}
+.reme-store-item small,.reme-store-item span{font-size:8px;line-height:1.4;color:#8792ad}
+.reme-store-item button,.reme-boost-button{border:1px solid rgba(169,157,255,.45);border-radius:7px;background:rgba(141,124,255,.13);color:#d8d1ff;padding:10px 12px;font-size:7px;font-weight:900;letter-spacing:.7px;white-space:nowrap}
+.reme-store-item button:disabled,.reme-boost-button:disabled{opacity:.35;cursor:not-allowed}
+.reme-store-note{grid-column:1/-1;margin:0;color:#76819b;font-size:8px;line-height:1.5}
+.reme-bank{display:block;margin-top:4px;color:#9b91dd;font-size:7px;letter-spacing:.7px}
+.reme-boost-button{margin-top:12px;min-height:36px}
+@media(max-width:520px){.reme-wallet-store{grid-template-columns:1fr}.reme-wallet-balance{padding:5px 2px}.reme-store-item{align-items:flex-start;flex-direction:column}.reme-store-item button{width:100%}.reme-store-note{grid-column:auto}}
